@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>InvisAir — the air you can't see, measured</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,600;12..96,700;12..96,800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+<!-- ambient haze canvas, sits behind everything -->
+<canvas id="haze-canvas"></canvas>
+
+<!-- ============================================================ -->
+<!-- HOME VIEW -->
+<!-- ============================================================ -->
+<section id="view-home" class="view view-active" data-view="home">
+
+  <header class="home-topbar">
+    <div class="brand-mark">
+      <span class="brand-dot" aria-hidden="true"></span>
+      <span class="brand-name">InvisAir</span>
+    </div>
+    <div class="topbar-clock" id="topbar-clock">
+      <span id="topbar-time">--:--:--</span>
+      <span class="topbar-sep">·</span>
+      <span id="topbar-date">-- --- ----</span>
+    </div>
+  </header>
+
+  <div class="home-hero">
+    <div class="hero-copy">
+      <p class="eyebrow">a live instrument for the air around you</p>
+      <h1 class="hero-heading" id="hero-heading">
+        <span class="word">Invis</span><span class="word">Air</span>
+      </h1>
+      <p class="hero-quote" id="hero-quote">"Invisible. Everywhere. Affecting you now."</p>
+      <button class="btn-primary" id="btn-view-map">
+        <span>View Pollution Map</span>
+        <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true">
+          <path d="M4 9H14M14 9L9.5 4.5M14 9L9.5 13.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </button>
+      <p class="hero-hint">30 Indian cities · updated every 15 minutes</p>
+    </div>
+
+    <div class="hero-instrument">
+      <div class="clock-glow" aria-hidden="true"></div>
+      <svg id="analog-clock" viewBox="0 0 240 240" role="img" aria-label="Live clock, Indian Standard Time">
+        <circle class="clock-face" cx="120" cy="120" r="108"></circle>
+        <g id="clock-ticks"></g>
+        <g id="clock-numerals"></g>
+        <line id="hand-hour" class="clock-hand hand-hour" x1="120" y1="120" x2="120" y2="70"></line>
+        <line id="hand-min" class="clock-hand hand-min" x1="120" y1="120" x2="120" y2="46"></line>
+        <line id="hand-sec" class="clock-hand hand-sec" x1="120" y1="132" x2="120" y2="38"></line>
+        <circle class="clock-hub" cx="120" cy="120" r="5"></circle>
+      </svg>
+      <div class="clock-caption">
+        <span class="clock-caption-label">IST</span>
+        <span class="clock-caption-time" id="clock-digital">--:--:--</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="home-strip" aria-hidden="true">
+    <div class="strip-item"><span class="strip-icon icon-lungs"></span><span>respiration</span></div>
+    <div class="strip-item"><span class="strip-icon icon-mask"></span><span>exposure</span></div>
+    <div class="strip-item"><span class="strip-icon icon-cloud"></span><span>haze density</span></div>
+    <div class="strip-item"><span class="strip-icon icon-droplet"></span><span>particulates</span></div>
+    <div class="strip-item"><span class="strip-icon icon-sun"></span><span>visibility</span></div>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<!-- MAP VIEW -->
+<!-- ============================================================ -->
+<section id="view-map" class="view" data-view="map">
+
+  <header class="map-topbar">
+    <button class="btn-back" id="btn-back-home" aria-label="Back to home">
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M10 3L5 8L10 13" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span>InvisAir</span>
+    </button>
+    <h2 class="map-title">Pollution Map of India</h2>
+    <div class="topbar-clock" id="map-clock">
+      <span id="map-time">--:--:--</span>
+      <span class="topbar-sep">·</span>
+      <span id="map-date">-- --- ----</span>
+    </div>
+  </header>
+
+  <p class="map-instruction">Hover a marker to see its name. Click a place to find monitoring stations near it.</p>
+
+  <div class="map-stage">
+    <div class="map-legend">
+      <span class="legend-title">Air Quality</span>
+      <div class="legend-row"><span class="legend-dot dot-safe"></span>Safe</div>
+      <div class="legend-row"><span class="legend-dot dot-moderate"></span>Moderate</div>
+      <div class="legend-row"><span class="legend-dot dot-unhealthy"></span>Unhealthy</div>
+      <div class="legend-row"><span class="legend-dot dot-hazardous"></span>Hazardous</div>
+    </div>
+
+    <svg id="india-map" viewBox="0 0 480 640" role="img" aria-label="Map of India with air quality markers">
+      <defs>
+        <radialGradient id="mapGlow" cx="50%" cy="35%" r="75%">
+          <stop offset="0%" stop-color="#3a4358"/>
+          <stop offset="100%" stop-color="#252c3d"/>
+        </radialGradient>
+      </defs>
+      <path id="india-outline" d="M 54.7,245.0 L 49.4,243.6 L 44.0,240.0 L 24.9,220.5 L 43.7,216.8 L 48.8,208.7 L 36.7,214.1 L 28.8,212.3 L 19.5,206.5 L 18.0,200.1 L 22.2,196.5 L 18.7,195.3 L 23.2,189.8 L 58.5,188.5 L 51.4,168.5 L 42.7,164.7 L 43.8,155.4 L 33.6,152.4 L 34.7,146.0 L 46.8,133.0 L 54.8,137.8 L 70.3,133.8 L 93.2,103.4 L 113.1,86.0 L 111.8,73.5 L 123.5,68.3 L 102.8,53.4 L 105.5,49.4 L 101.9,45.3 L 106.6,41.4 L 99.0,35.3 L 107.3,28.8 L 129.4,33.1 L 165.6,18.3 L 167.8,30.4 L 179.2,36.2 L 175.2,46.9 L 185.6,53.6 L 188.0,61.4 L 179.0,66.5 L 175.4,61.1 L 170.3,63.2 L 175.0,79.7 L 210.3,98.6 L 200.4,106.3 L 195.9,120.5 L 236.7,140.8 L 265.6,143.3 L 266.0,147.8 L 281.2,150.5 L 284.5,155.1 L 318.0,158.2 L 319.4,133.9 L 327.0,131.1 L 331.1,135.3 L 329.0,146.3 L 334.8,151.4 L 379.7,150.8 L 380.7,144.1 L 371.9,135.4 L 387.5,135.9 L 419.2,112.4 L 431.8,117.2 L 441.6,110.7 L 446.3,113.9 L 442.8,119.2 L 448.3,116.6 L 449.7,121.2 L 444.3,126.8 L 461.8,130.1 L 454.1,139.0 L 457.9,146.9 L 443.9,144.1 L 427.3,154.3 L 427.8,162.6 L 419.3,173.2 L 420.6,180.1 L 412.1,196.8 L 399.6,192.8 L 400.3,207.8 L 396.3,209.2 L 397.4,221.2 L 392.9,226.1 L 388.2,225.6 L 383.1,198.8 L 378.3,198.7 L 373.0,210.7 L 366.1,200.6 L 369.3,192.9 L 381.4,188.1 L 385.5,178.7 L 345.6,174.7 L 343.3,160.2 L 338.2,163.7 L 323.6,154.2 L 325.5,158.3 L 319.3,167.0 L 333.0,174.7 L 324.3,176.2 L 317.6,184.3 L 328.8,190.3 L 326.1,200.0 L 332.8,206.6 L 331.9,216.5 L 327.8,216.5 L 330.9,219.8 L 321.6,229.4 L 320.6,222.7 L 315.7,218.5 L 320.4,223.8 L 314.5,229.8 L 300.8,235.4 L 298.4,246.5 L 302.8,245.0 L 292.4,256.6 L 267.2,269.1 L 267.5,270.5 L 258.0,281.9 L 231.0,300.2 L 230.1,308.6 L 215.6,311.8 L 209.2,321.6 L 198.8,322.4 L 195.4,331.5 L 199.5,356.7 L 196.9,352.3 L 195.5,354.4 L 199.7,357.8 L 199.7,356.6 L 200.0,358.9 L 197.1,371.6 L 194.9,373.5 L 195.7,373.3 L 193.8,375.4 L 194.8,374.8 L 192.0,380.5 L 191.5,380.6 L 192.9,404.8 L 183.7,405.5 L 177.8,417.3 L 182.3,420.5 L 168.0,424.5 L 165.0,434.4 L 157.1,439.0 L 141.7,426.3 L 131.1,392.0 L 121.0,378.6 L 115.2,365.6 L 108.4,339.2 L 101.2,331.4 L 94.2,316.5 L 81.9,258.4 L 83.5,257.1 L 83.3,252.2 L 85.7,246.9 L 81.1,232.1 L 84.7,230.3 L 79.7,230.0 L 79.6,225.5 L 86.0,221.0 L 77.5,219.5 L 73.6,237.6 L 63.3,242.6 L 54.7,245.0 Z" fill="url(#mapGlow)" stroke="#4a5468" stroke-width="1.4"></path>
+      <g id="map-markers"></g>
+    </svg>
+
+    <div class="map-tooltip" id="map-tooltip" role="tooltip"></div>
+  </div>
+
+  <!-- nearby-places sliding panel -->
+  <div class="nearby-panel" id="nearby-panel" aria-hidden="true">
+    <div class="nearby-panel-handle"></div>
+    <div class="nearby-panel-header">
+      <div>
+        <p class="nearby-eyebrow">Nearest monitoring stations to</p>
+        <h3 id="nearby-origin">—</h3>
+      </div>
+      <button class="btn-close" id="nearby-close" aria-label="Close">✕</button>
+    </div>
+    <ul class="nearby-list" id="nearby-list"></ul>
+  </div>
+  <div class="nearby-scrim" id="nearby-scrim"></div>
+</section>
+
+<!-- ============================================================ -->
+<!-- DETAIL VIEW -->
+<!-- ============================================================ -->
+<section id="view-detail" class="view" data-view="detail">
+
+  <header class="map-topbar">
+    <button class="btn-back" id="btn-back-map" aria-label="Back to map">
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M10 3L5 8L10 13" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span>Map</span>
+    </button>
+    <div class="topbar-clock" id="detail-clock">
+      <span id="detail-time">--:--:--</span>
+      <span class="topbar-sep">·</span>
+      <span id="detail-date">-- --- ----</span>
+    </div>
+  </header>
+
+  <div class="detail-scroll" id="detail-scroll">
+
+    <!-- section 0: hero / gauge -->
+    <section class="d-section d-hero">
+      <p class="d-eyebrow" id="d-state">—</p>
+      <h1 class="d-place-name" id="d-place-name">—</h1>
+      <p class="d-updated">Last updated <span id="d-updated-time">—</span> · next reading in <span id="d-next-update">15:00</span></p>
+
+      <div class="gauge-wrap">
+        <div class="gauge-glow" id="gauge-glow" aria-hidden="true"></div>
+        <svg class="gauge" viewBox="0 0 220 220">
+          <circle class="gauge-track" cx="110" cy="110" r="92"></circle>
+          <circle class="gauge-fill" id="gauge-fill" cx="110" cy="110" r="92"></circle>
+        </svg>
+        <div class="gauge-readout">
+          <span class="gauge-number" id="gauge-number">0</span>
+          <span class="gauge-label">AQI</span>
+          <span class="gauge-status" id="gauge-status">—</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- section 1: range + core stats -->
+    <section class="d-section reveal" id="sec-stats">
+      <h2 class="d-heading">Right now</h2>
+      <div class="range-bar">
+        <div class="range-track">
+          <div class="range-band band-safe"></div>
+          <div class="range-band band-moderate"></div>
+          <div class="range-band band-unhealthy"></div>
+          <div class="range-band band-hazardous"></div>
+          <div class="range-marker" id="range-marker"></div>
+        </div>
+        <div class="range-ticks"><span>0</span><span>50</span><span>150</span><span>300</span><span>500</span></div>
+      </div>
+
+      <div class="stat-grid">
+        <div class="stat-card">
+          <span class="stat-icon icon-droplet"></span>
+          <span class="stat-value" id="stat-pm25">—</span>
+          <span class="stat-unit">µg/m³</span>
+          <span class="stat-name">PM2.5</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-icon icon-cloud"></span>
+          <span class="stat-value" id="stat-pm10">—</span>
+          <span class="stat-unit">µg/m³</span>
+          <span class="stat-name">PM10</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-icon icon-drop2"></span>
+          <span class="stat-value" id="stat-humidity">—</span>
+          <span class="stat-unit">%</span>
+          <span class="stat-name">Humidity</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-icon icon-sun"></span>
+          <span class="stat-value" id="stat-temp">—</span>
+          <span class="stat-unit">°C</span>
+          <span class="stat-name">Temperature</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- section 2: before/after -->
+    <section class="d-section reveal" id="sec-visual">
+      <h2 class="d-heading">Clear sky vs. hazy sky</h2>
+      <p class="d-sub">A simulated comparison of what the sky over this city looks like on a clean day versus today's haze.</p>
+      <div class="slider-wrap" id="ba-slider">
+        <div class="ba-img ba-after" id="ba-after"></div>
+        <div class="ba-img ba-before" id="ba-before"></div>
+        <input type="range" min="0" max="100" value="50" class="ba-range" id="ba-range" aria-label="Drag to compare before and after">
+        <div class="ba-handle" id="ba-handle">
+          <svg width="16" height="16" viewBox="0 0 16 16"><path d="M6 4L2 8L6 12M10 4L14 8L10 12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>
+        </div>
+        <span class="ba-tag ba-tag-left">Clean day</span>
+        <span class="ba-tag ba-tag-right">Today's haze</span>
+      </div>
+    </section>
+
+    <!-- section 3: trend -->
+    <section class="d-section reveal" id="sec-trend">
+      <h2 class="d-heading">Last 7 days</h2>
+      <div class="trend-tabs" id="trend-tabs">
+        <button class="trend-tab active" data-metric="aqi">AQI</button>
+        <button class="trend-tab" data-metric="pm25">PM2.5</button>
+        <button class="trend-tab" data-metric="humidity">Humidity</button>
+      </div>
+      <div class="trend-chart" id="trend-chart"></div>
+    </section>
+
+    <!-- section 4: tips -->
+    <section class="d-section reveal" id="sec-tips">
+      <h2 class="d-heading">What to do today</h2>
+      <ul class="tips-list" id="tips-list"></ul>
+    </section>
+
+    <!-- section 5: forecast -->
+    <section class="d-section reveal" id="sec-forecast">
+      <h2 class="d-heading">Forecast</h2>
+      <div class="forecast-toggle" id="forecast-toggle">
+        <button class="forecast-btn active" data-day="today">Today</button>
+        <button class="forecast-btn" data-day="tomorrow">Tomorrow</button>
+      </div>
+      <div class="forecast-card">
+        <div class="forecast-dial">
+          <span class="forecast-number" id="forecast-number">—</span>
+          <span class="forecast-label">AQI</span>
+        </div>
+        <div class="forecast-copy">
+          <p class="forecast-status" id="forecast-status">—</p>
+          <p class="forecast-desc" id="forecast-desc">—</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- section 6: nearby compare -->
+    <section class="d-section reveal" id="sec-compare">
+      <button class="collapsible-header" id="compare-toggle" aria-expanded="false">
+        <h2 class="d-heading">Compare nearby areas</h2>
+        <svg class="chev" width="16" height="16" viewBox="0 0 16 16"><path d="M4 6L8 10L12 6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>
+      </button>
+      <div class="collapsible-body" id="compare-body">
+        <ul class="compare-list" id="compare-list"></ul>
+      </div>
+    </section>
+
+    <!-- section 7: community pulse -->
+    <section class="d-section reveal" id="sec-pulse">
+      <h2 class="d-heading">Community pulse</h2>
+      <p class="d-sub">How does the air feel where you are? Tap one.</p>
+      <div class="pulse-grid" id="pulse-grid"></div>
+    </section>
+
+    <!-- section 8: notify -->
+    <section class="d-section reveal" id="sec-notify">
+      <div class="notify-card">
+        <div>
+          <h2 class="d-heading" style="margin-bottom:6px;">Notify me if it gets bad</h2>
+          <p class="d-sub" style="margin:0;">Get an alert when this area crosses into the unhealthy range.</p>
+        </div>
+        <button class="toggle-switch" id="notify-toggle" role="switch" aria-checked="false" aria-label="Notify me if air quality gets bad">
+          <span class="toggle-knob"></span>
+        </button>
+      </div>
+      <p class="footer-note">InvisAir simulates air-quality data for demonstration purposes.</p>
+    </section>
+
+  </div>
+</section>
+
+<script src="script.js"></script>
+</body>
+</html>
